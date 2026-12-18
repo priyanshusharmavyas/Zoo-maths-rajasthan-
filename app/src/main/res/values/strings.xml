@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">ZooMath</string>
+    <string name="nav_adventure">Adventure</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_games">Mini-Games</string>
+    <string name="nav_rewards">Zoo &amp; Rewards</string>
+    <string name="nav_progress">Progress</string>
+    <string name="sound_on">Sound On</string>
+    <string name="sound_off">Sound Off</string>
+</resources>

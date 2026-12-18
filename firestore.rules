@@ -1,0 +1,212 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 50 &&
+             data.selectedClass is int &&
+             data.selectedClass >= 1 &&
+             data.selectedClass <= 5 &&
+             data.activeAnimalId is string &&
+             data.activeAnimalId.size() >= 1 &&
+             data.activeAnimalId.size() <= 30 &&
+             data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 100000 &&
+             data.acorns is int && data.acorns >= 0 && data.acorns <= 1000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+             data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000 &&
+             data.questionsSolved is int && data.questionsSolved >= 0 && data.questionsSolved <= 1000000 &&
+             data.questionsCorrect is int && data.questionsCorrect >= 0 && data.questionsCorrect <= data.questionsSolved &&
+             data.additionCorrect is int && data.additionCorrect >= 0 &&
+             data.additionTotal is int && data.additionTotal >= data.additionCorrect &&
+             data.subtractionCorrect is int && data.subtractionCorrect >= 0 &&
+             data.subtractionTotal is int && data.subtractionTotal >= data.subtractionCorrect &&
+             data.multiplicationCorrect is int && data.multiplicationCorrect >= 0 &&
+             data.multiplicationTotal is int && data.multiplicationTotal >= data.multiplicationCorrect &&
+             data.divisionCorrect is int && data.divisionCorrect >= 0 &&
+             data.divisionTotal is int && data.divisionTotal >= data.divisionCorrect &&
+             data.unlockedAnimals is list &&
+             data.unlockedAnimals.size() >= 1 &&
+             data.unlockedAnimals.size() <= 16 &&
+             data.unlockedAnimals[0] is string &&
+             data.unlockedBadges is list &&
+             data.unlockedBadges.size() <= 30 &&
+             (data.unlockedBadges.size() == 0 || data.unlockedBadges[0] is string) &&
+             data.miniGameBestScore is int && data.miniGameBestScore >= 0 && data.miniGameBestScore <= 100000 &&
+             data.chestsOpened is int && data.chestsOpened >= 0 && data.chestsOpened <= 10000 &&
+             data.soundEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLevelProgress(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.classGrade is int && data.classGrade >= 1 && data.classGrade <= 5 &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 5 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 10000 &&
+             data.attempts is int && data.attempts >= 1 && data.attempts <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPracticeSession(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.mode in ['quest', 'hippo_blitz', 'frog_hop', 'pair_match', 'lesson'] &&
+             data.operation in ['ADDITION', 'SUBTRACTION', 'MULTIPLICATION', 'DIVISION', 'MIXED'] &&
+             data.classGrade is int && data.classGrade >= 1 && data.classGrade <= 5 &&
+             data.score is int && data.score >= 0 && data.score <= 10000 &&
+             data.correctCount is int && data.correctCount >= 0 &&
+             data.totalCount is int && data.totalCount >= 1 && data.correctCount <= data.totalCount &&
+             data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 3 &&
+             data.acornsEarned is int && data.acornsEarned >= 0 && data.acornsEarned <= 1000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'selectedClass', 'activeAnimalId',
+                         'totalStars', 'acorns', 'currentStreak', 'bestStreak',
+                         'questionsSolved', 'questionsCorrect',
+                         'additionCorrect', 'additionTotal',
+                         'subtractionCorrect', 'subtractionTotal',
+                         'multiplicationCorrect', 'multiplicationTotal',
+                         'divisionCorrect', 'divisionTotal',
+                         'unlockedAnimals', 'unlockedBadges',
+                         'miniGameBestScore', 'chestsOpened', 'soundEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'selectedClass', 'activeAnimalId',
+                         'totalStars', 'acorns', 'currentStreak', 'bestStreak',
+                         'questionsSolved', 'questionsCorrect',
+                         'additionCorrect', 'additionTotal',
+                         'subtractionCorrect', 'subtractionTotal',
+                         'multiplicationCorrect', 'multiplicationTotal',
+                         'divisionCorrect', 'divisionTotal',
+                         'unlockedAnimals', 'unlockedBadges',
+                         'miniGameBestScore', 'chestsOpened', 'soundEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'selectedClass', 'activeAnimalId',
+                         'totalStars', 'acorns', 'currentStreak', 'bestStreak',
+                         'questionsSolved', 'questionsCorrect',
+                         'additionCorrect', 'additionTotal',
+                         'subtractionCorrect', 'subtractionTotal',
+                         'multiplicationCorrect', 'multiplicationTotal',
+                         'divisionCorrect', 'divisionTotal',
+                         'unlockedAnimals', 'unlockedBadges',
+                         'miniGameBestScore', 'chestsOpened', 'soundEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if false;
+
+      match /levelProgress/{levelId} {
+        allow get: if isOwner(userId) && isValidId(levelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'classGrade', 'levelNumber',
+                           'stars', 'bestScore', 'attempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'classGrade', 'levelNumber',
+                           'stars', 'bestScore', 'attempts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLevelProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(levelId) &&
+                         isValidLevelProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().classGrade == existing().classGrade &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stars', 'bestScore', 'attempts', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'mode', 'operation', 'classGrade',
+                           'score', 'correctCount', 'totalCount',
+                           'starsEarned', 'acornsEarned', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'mode', 'operation', 'classGrade',
+                           'score', 'correctCount', 'totalCount',
+                           'starsEarned', 'acornsEarned', 'createdAt'
+                         ]) &&
+                         isValidPracticeSession(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

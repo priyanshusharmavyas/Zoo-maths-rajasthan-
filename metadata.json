@@ -1,0 +1,6 @@
+{
+  "name": "ZooMath",
+  "description": "An engaging animal-themed math learning game for Class 1 to 5 with puzzles, mini-games, sound effects, rewards, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

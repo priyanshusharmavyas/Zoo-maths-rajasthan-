@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, animal companions, badges, and operation mastery stats for ZooMath.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the signed-in user." },
+        "displayName": { "type": "string", "description": "Child or parent display name (1 to 50 characters)." },
+        "selectedClass": { "type": "integer", "description": "Currently selected school class grade from 1 to 5." },
+        "activeAnimalId": { "type": "string", "description": "ID of the active animal study buddy." },
+        "totalStars": { "type": "integer", "description": "Total stars earned across all levels." },
+        "acorns": { "type": "integer", "description": "Golden acorns currency earned for unlocking animals." },
+        "currentStreak": { "type": "integer", "description": "Current consecutive correct answer streak." },
+        "bestStreak": { "type": "integer", "description": "Highest streak achieved." },
+        "questionsSolved": { "type": "integer", "description": "Total math questions answered." },
+        "questionsCorrect": { "type": "integer", "description": "Total math questions answered correctly." },
+        "additionCorrect": { "type": "integer", "description": "Correct addition answers." },
+        "additionTotal": { "type": "integer", "description": "Total addition answers." },
+        "subtractionCorrect": { "type": "integer", "description": "Correct subtraction answers." },
+        "subtractionTotal": { "type": "integer", "description": "Total subtraction answers." },
+        "multiplicationCorrect": { "type": "integer", "description": "Correct multiplication answers." },
+        "multiplicationTotal": { "type": "integer", "description": "Total multiplication answers." },
+        "divisionCorrect": { "type": "integer", "description": "Correct division answers." },
+        "divisionTotal": { "type": "integer", "description": "Total division answers." },
+        "unlockedAnimals": { "type": "array", "description": "List of unlocked animal companion IDs (max 16)." },
+        "unlockedBadges": { "type": "array", "description": "List of earned psychological milestone badge IDs (max 30)." },
+        "miniGameBestScore": { "type": "integer", "description": "High score across animal mini-games." },
+        "chestsOpened": { "type": "integer", "description": "Number of mystery treasure chests opened." },
+        "soundEnabled": { "type": "boolean", "description": "Whether cheerful sound effects are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "selectedClass",
+        "activeAnimalId",
+        "totalStars",
+        "acorns",
+        "currentStreak",
+        "bestStreak",
+        "questionsSolved",
+        "questionsCorrect",
+        "additionCorrect",
+        "additionTotal",
+        "subtractionCorrect",
+        "subtractionTotal",
+        "multiplicationCorrect",
+        "multiplicationTotal",
+        "divisionCorrect",
+        "divisionTotal",
+        "unlockedAnimals",
+        "unlockedBadges",
+        "miniGameBestScore",
+        "chestsOpened",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Progress and stars earned for a specific Class 1-5 level.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "classGrade": { "type": "integer", "description": "Class grade 1 to 5." },
+        "levelNumber": { "type": "integer", "description": "Level number 1 to 5 within the class." },
+        "stars": { "type": "integer", "description": "Best stars earned (0 to 3)." },
+        "bestScore": { "type": "integer", "description": "Best score achieved in this level." },
+        "attempts": { "type": "integer", "description": "Total completed attempts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "classGrade", "levelNumber", "stars", "bestScore", "attempts", "createdAt", "updatedAt"]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Completed math quest or mini-game session summary for progress tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "mode": { "type": "string", "enum": ["quest", "hippo_blitz", "frog_hop", "pair_match", "lesson"], "description": "Play mode." },
+        "operation": { "type": "string", "enum": ["ADDITION", "SUBTRACTION", "MULTIPLICATION", "DIVISION", "MIXED"], "description": "Math operation practiced." },
+        "classGrade": { "type": "integer", "description": "Class grade 1 to 5." },
+        "score": { "type": "integer", "description": "Points earned in the session." },
+        "correctCount": { "type": "integer", "description": "Number of correct answers." },
+        "totalCount": { "type": "integer", "description": "Total questions or pairs in the session." },
+        "starsEarned": { "type": "integer", "description": "Stars earned (0 to 3)." },
+        "acornsEarned": { "type": "integer", "description": "Acorns earned in the session." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server completion timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "mode", "operation", "classGrade", "score", "correctCount", "totalCount", "starsEarned", "acornsEarned", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root learner profile document for each authenticated user."
+    },
+    "/users/{userId}/levelProgress/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Level completion stars and high scores per user."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PracticeSession" },
+      "description": "Recent practice sessions and mini-game runs per user."
+    }
+  }
+}
