@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -367,14 +366,14 @@ fun ChunkyMcqButton(
 
     Box(
         modifier = modifier
-            .heightIn(min = 76.dp)
+            .height(84.dp)
             .graphicsLayer { translationX = shakeAnim.value }
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
     ) {
         // 3D bottom ledge
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .offset(y = 6.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(effectiveShadow)
@@ -382,7 +381,7 @@ fun ChunkyMcqButton(
         // Tactile face
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .offset { IntOffset(0, yOffset.roundToInt()) }
                 .clip(RoundedCornerShape(24.dp))
                 .background(effectiveBg)
@@ -393,7 +392,7 @@ fun ChunkyMcqButton(
                     enabled = enabled,
                     onClick = onClick
                 )
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(

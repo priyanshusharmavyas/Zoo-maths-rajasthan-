@@ -436,7 +436,7 @@ fun ProgressDashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Complete a level or mini-game to see your activity log here!",
+                        text = "Complete a math quiz or mini-game to see your activity log here!",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -461,7 +461,7 @@ fun ProgressDashboardScreen(
                                 "hippo_blitz" -> "Snack Blitz"
                                 "frog_hop" -> "Frog Pond Hop"
                                 "pair_match" -> "Pair Match"
-                                else -> "Class ${session.classGrade} Quest"
+                                else -> "Class ${session.classGrade} Quiz"
                             }
                             Text(modeLabel, style = MaterialTheme.typography.titleSmall)
                             Text(
@@ -529,7 +529,7 @@ fun ProgressDashboardScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Reset All Progress?") },
-            text = { Text("This clears earned stars, acorns, badges, and saved level scores on this device.") },
+            text = { Text("This clears earned stars, acorns, badges, and saved quiz scores on this device.") },
             confirmButton = {
                 Button(
                     onClick = {

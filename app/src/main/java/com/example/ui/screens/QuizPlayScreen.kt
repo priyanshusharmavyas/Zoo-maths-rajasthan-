@@ -3,7 +3,6 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -118,7 +116,7 @@ fun QuizPlayScreen(
 
     LaunchedEffect(isAnswerLocked, currentIndex, roundKey) {
         if (isAnswerLocked && currentQuestion != null) {
-            delay(950L)
+            delay(900L)
             if (currentIndex + 1 < questions.size) {
                 currentIndex++
                 selectedOption = null
@@ -237,7 +235,7 @@ fun QuizPlayScreen(
                         .height(54.dp)
                         .testTag("back_to_map_button")
                 ) {
-                    Text("Back to Adventure Map", style = MaterialTheme.typography.titleMedium)
+                    Text("Back to Home", style = MaterialTheme.typography.titleMedium)
                 }
             }
         } else if (currentQuestion != null) {
@@ -249,8 +247,8 @@ fun QuizPlayScreen(
                     .align(Alignment.TopCenter),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top Bar
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Top Header + Progress
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -262,7 +260,7 @@ fun QuizPlayScreen(
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Class ${level.classGrade} • ${level.title}",
+                                text = "Class ${level.classGrade} • ${level.operation.label}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -303,14 +301,14 @@ fun QuizPlayScreen(
                         trackColor = level.operation.softBg,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(10.dp)
+                            .height(8.dp)
                             .clip(CircleShape)
                     )
                 }
 
-                // Center Animal Puzzle Stage
+                // UPPER HALF: Question & Animal Companion
                 Card(
-                    shape = RoundedCornerShape(30.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier
@@ -321,104 +319,77 @@ fun QuizPlayScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(18.dp),
+                            .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            val celebrateNow = isAnswerLocked && selectedOption == currentQuestion.correctAnswer
+                            AnimalAvatar(
+                                species = if (currentIndex % 2 == 0) activeBuddy else currentQuestion.visualAnimal,
+                                size = 68.dp,
+                                isCelebrating = celebrateNow
+                            )
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = currentQuestion.operation.softBg
                             ) {
                                 Text(
-                                    text = if (currentQuestion.isMissingOperandPuzzle) "MYSTERY PUZZLE" else currentQuestion.operation.label.uppercase(),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    text = if (currentQuestion.isMissingOperandPuzzle) "Find the Missing Number!" else "${currentQuestion.operation.label} Question",
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = currentQuestion.operation.color,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                         }
 
-                        // Animal Mascot & Visual Groups
-                        val celebrateNow = isAnswerLocked && selectedOption == currentQuestion.correctAnswer
-                        AnimalAvatar(
-                            species = if (currentIndex % 2 == 0) activeBuddy else currentQuestion.visualAnimal,
-                            size = 86.dp,
-                            isCelebrating = celebrateNow
-                        )
+                        // BIG BOLD QUESTION IN UPPER HALF
+                        AnimatedContent(targetState = currentQuestion.promptText, label = "qPrompt") { prompt ->
+                            Text(
+                                text = prompt,
+                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("quiz_question_text")
+                            )
+                        }
 
-                        // Show visual counting animals for small friendly numbers!
-                        if (!currentQuestion.isMissingOperandPuzzle && currentQuestion.leftOperand <= 10 && currentQuestion.rightOperand <= 6) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(currentQuestion.operation.softBg.copy(alpha = 0.55f))
-                                    .padding(10.dp),
-                                contentAlignment = Alignment.Center
+                        // Compact visual animals for small addition/multiplication questions
+                        if (!currentQuestion.isMissingOperandPuzzle && currentQuestion.leftOperand <= 6 && currentQuestion.rightOperand <= 6) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    when (currentQuestion.operation) {
-                                        MathOperation.ADDITION -> {
-                                            repeat(currentQuestion.leftOperand) {
-                                                AnimalAvatar(species = currentQuestion.visualAnimal, size = 24.dp)
-                                            }
-                                            Text(
-                                                "+",
-                                                style = MaterialTheme.typography.titleLarge,
-                                                color = currentQuestion.operation.color
-                                            )
-                                            repeat(currentQuestion.rightOperand) {
-                                                AnimalAvatar(species = activeBuddy, size = 24.dp)
-                                            }
+                                when (currentQuestion.operation) {
+                                    MathOperation.ADDITION -> {
+                                        repeat(currentQuestion.leftOperand) {
+                                            AnimalAvatar(species = currentQuestion.visualAnimal, size = 22.dp)
                                         }
-                                        MathOperation.MULTIPLICATION -> {
-                                            repeat(currentQuestion.leftOperand.coerceAtMost(5)) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    color = Color.White,
-                                                    border = BorderStroke(1.dp, currentQuestion.operation.color.copy(alpha = 0.35f))
-                                                ) {
-                                                    Row(modifier = Modifier.padding(4.dp)) {
-                                                        repeat(currentQuestion.rightOperand.coerceAtMost(5)) {
-                                                            AnimalAvatar(species = currentQuestion.visualAnimal, size = 20.dp)
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                        Text(
+                                            "+",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = currentQuestion.operation.color,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                        repeat(currentQuestion.rightOperand) {
+                                            AnimalAvatar(species = activeBuddy, size = 22.dp)
                                         }
-                                        else -> {
-                                            repeat(currentQuestion.leftOperand.coerceAtMost(10)) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Spa,
-                                                    contentDescription = null,
-                                                    tint = currentQuestion.operation.color,
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                            }
+                                    }
+                                    else -> {
+                                        repeat(currentQuestion.leftOperand) {
+                                            AnimalAvatar(species = currentQuestion.visualAnimal, size = 22.dp)
                                         }
                                     }
                                 }
                             }
                         }
 
-                        AnimatedContent(targetState = currentQuestion.promptText, label = "qPrompt") { prompt ->
-                            Text(
-                                text = prompt,
-                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-
-                        // Hint Button & Feedback Banner
+                        // Hint or Instant Feedback Pill
                         if (isAnswerLocked) {
                             val isRight = selectedOption == currentQuestion.correctAnswer
                             Surface(
@@ -433,47 +404,48 @@ fun QuizPlayScreen(
                                 )
                             }
                         } else {
-                            OutlinedButton(
-                                onClick = {
-                                    soundPlayer.playTap()
-                                    showHint = !showHint
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.height(48.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Lightbulb,
-                                    contentDescription = null,
-                                    tint = ZooColors.StarYellow,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (showHint) "Hide Hint" else "Need a Hint?")
-                            }
-
-                            AnimatedVisibility(visible = showHint) {
-                                Text(
-                                    text = currentQuestion.storyHint,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(top = 6.dp)
-                                )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                OutlinedButton(
+                                    onClick = {
+                                        soundPlayer.playTap()
+                                        showHint = !showHint
+                                    },
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.height(48.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Lightbulb,
+                                        contentDescription = null,
+                                        tint = ZooColors.StarYellow,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (showHint) "Hide Hint" else "Hint")
+                                }
+                                AnimatedVisibility(visible = showHint) {
+                                    Text(
+                                        text = currentQuestion.storyHint,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(top = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                // Bottom 2x2 Tactile MCQ Options
+                // LOWER HALF: 4 Big Colorful MCQ Options (2x2 Grid)
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.padding(bottom = 14.dp)
                 ) {
                     val opts = currentQuestion.options
                     for (row in 0..1) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             for (col in 0..1) {
                                 val idx = row * 2 + col
