@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.UserProfileDto
 import com.example.ui.components.AnimalAvatar
@@ -50,6 +52,7 @@ fun MiniGamesScreen(
     onStartPairMatch: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     val grade = profile.selectedClass.toInt().coerceIn(1, 5)
 
     LazyColumn(
@@ -60,12 +63,12 @@ fun MiniGamesScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Animal Mini-Games",
+                    text = AppStrings.miniGamesTitle(lang),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Class $grade puzzles! Earn bonus acorns, beat your high score & unlock chest surprises.",
+                    text = AppStrings.miniGamesSubtitle(lang, grade),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -74,7 +77,7 @@ fun MiniGamesScreen(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = "Mini-Game High Score: ${profile.miniGameBestScore} pts",
+                        text = AppStrings.highScoreBadge(lang, profile.miniGameBestScore),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -85,9 +88,10 @@ fun MiniGamesScreen(
 
         item {
             MiniGameHubCard(
-                title = "Feed the Hungry Lion",
-                description = "45-second fast MCQ snack blitz! Answer quick math snacks to feed Leo and build a 3x combo.",
-                badgeText = "SPEED BLITZ",
+                title = AppStrings.lionGameTitle(lang),
+                description = AppStrings.lionGameDesc(lang),
+                badgeText = AppStrings.lionGameBadge(lang),
+                playLabel = AppStrings.playNow(lang),
                 animal = AnimalSpecies.LION,
                 accentColor = Color(0xFFF59E0B),
                 softBg = Color(0xFFFEF3C7),
@@ -99,9 +103,10 @@ fun MiniGamesScreen(
 
         item {
             MiniGameHubCard(
-                title = "Frog Pond Hop",
-                description = "Help Freddie Frog leap across 7 river lily pads by picking the right MCQ stepping stone!",
-                badgeText = "STEPPING PUZZLE",
+                title = AppStrings.frogGameTitle(lang),
+                description = AppStrings.frogGameDesc(lang),
+                badgeText = AppStrings.frogGameBadge(lang),
+                playLabel = AppStrings.playNow(lang),
                 animal = AnimalSpecies.FROG,
                 accentColor = ZooColors.AdditionGreen,
                 softBg = ZooColors.SoftGreenBg,
@@ -113,9 +118,10 @@ fun MiniGamesScreen(
 
         item {
             MiniGameHubCard(
-                title = "Animal Pair Match",
-                description = "Flip puzzle cards to match math equations like 3 × 4 with their golden answer 12!",
-                badgeText = "MEMORY MATCH",
+                title = AppStrings.pairGameTitle(lang),
+                description = AppStrings.pairGameDesc(lang),
+                badgeText = AppStrings.pairGameBadge(lang),
+                playLabel = AppStrings.playNow(lang),
                 animal = AnimalSpecies.OWL,
                 accentColor = ZooColors.DivisionPurple,
                 softBg = ZooColors.SoftPurpleBg,
@@ -132,6 +138,7 @@ private fun MiniGameHubCard(
     title: String,
     description: String,
     badgeText: String,
+    playLabel: String,
     animal: AnimalSpecies,
     accentColor: Color,
     softBg: Color,
@@ -205,7 +212,7 @@ private fun MiniGameHubCard(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Play Now", style = MaterialTheme.typography.labelLarge)
+                Text(playLabel, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -57,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.curriculum.MathCurriculumEngine
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.MathOperation
 import com.example.ui.components.AnimalAvatar
@@ -87,6 +88,7 @@ fun HippoBlitzScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+    val lang = LocalAppLanguage.current
 
     var roundKey by remember { mutableIntStateOf(0) }
     var secondsLeft by remember(roundKey) { mutableIntStateOf(45) }
@@ -100,6 +102,7 @@ fun HippoBlitzScreen(
     var maxStreak by remember(roundKey) { mutableIntStateOf(0) }
     var confettiKey by remember(roundKey) { mutableIntStateOf(0) }
     var celebrating by remember(roundKey) { mutableStateOf(false) }
+    var lastTapCorrect by remember(roundKey) { mutableStateOf<Boolean?>(null) }
     var isFinished by remember(roundKey) { mutableStateOf(false) }
 
     val opCorrect = remember(roundKey) { mutableStateMapOf<MathOperation, Int>() }
@@ -140,6 +143,13 @@ fun HippoBlitzScreen(
         }
     }
 
+    LaunchedEffect(lastTapCorrect, totalCount) {
+        if (lastTapCorrect != null) {
+            delay(360L)
+            lastTapCorrect = null
+        }
+    }
+
     val mcqColors = listOf(
         ZooColors.SkyBlue to Color(0xFF0284C7),
         ZooColors.AdditionGreen to ZooColors.AdditionGreenShadow,
@@ -162,9 +172,9 @@ fun HippoBlitzScreen(
             }
             MiniGameFinishView(
                 animal = AnimalSpecies.LION,
-                title = "Snack Blitz Complete!",
+                title = AppStrings.blitzDoneTitle(lang),
                 score = score,
-                subtitle = "$correctCount treats fed • Best Streak ${maxStreak}x",
+                subtitle = AppStrings.blitzDoneSubtitle(lang, correctCount, maxStreak),
                 stars = stars,
                 acorns = (correctCount * 3) + (stars * 4),
                 onPlayAgain = { roundKey++ },
@@ -185,7 +195,7 @@ fun HippoBlitzScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = AppStrings.backContentDesc(lang))
                     }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -218,14 +228,20 @@ fun HippoBlitzScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = ZooColors.SubtractionCoral, modifier = Modifier.size(18.dp))
-                            Text("$score pts", style = MaterialTheme.typography.titleMedium, color = ZooColors.AdditionGreen)
+                            Text(AppStrings.ptsShort(lang, score), style = MaterialTheme.typography.titleMedium, color = ZooColors.AdditionGreen)
                         }
                     }
                 }
 
+                val cardBorderColor = when (lastTapCorrect) {
+                    true -> ZooColors.AdditionGreen
+                    false -> ZooColors.SubtractionCoral
+                    null -> Color.Transparent
+                }
                 Card(
                     shape = RoundedCornerShape(30.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = if (lastTapCorrect != null) BorderStroke(3.dp, cardBorderColor) else null,
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -240,14 +256,16 @@ fun HippoBlitzScreen(
                         AnimalAvatar(species = AnimalSpecies.LION, size = 100.dp, isCelebrating = celebrating)
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = if (streak >= 3) "Combo ${streak}x! Keep feeding Leo!" else "Tap the yummy answer!",
+                            text = AppStrings.lionGameHint(lang, streak),
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(14.dp))
+                        val qFont = if (question.promptText.length >= 13) 34.sp else 44.sp
                         Text(
                             text = question.promptText,
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 42.sp),
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = qFont, lineHeight = qFont * 1.15f),
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
@@ -281,10 +299,12 @@ fun HippoBlitzScreen(
                                             score += 10 + (streak.coerceAtMost(5) * 3)
                                             opCorrect[qOp] = (opCorrect[qOp] ?: 0) + 1
                                             celebrating = true
+                                            lastTapCorrect = true
                                             confettiKey++
                                             soundPlayer.playCorrect(streak)
                                         } else {
                                             streak = 0
+                                            lastTapCorrect = false
                                             soundPlayer.playWrong()
                                         }
                                         question = MathCurriculumEngine.generateSingleQuestion(
@@ -312,6 +332,7 @@ fun FrogPondHopScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+    val lang = LocalAppLanguage.current
 
     val totalPads = 7
     var roundKey by remember { mutableIntStateOf(0) }
@@ -331,6 +352,13 @@ fun FrogPondHopScreen(
     val opTotal = remember(roundKey) { mutableStateMapOf<MathOperation, Int>() }
     val currentQ = questions.getOrNull(padIndex)
 
+    LaunchedEffect(wrongTapValue) {
+        if (wrongTapValue != null) {
+            delay(550L)
+            wrongTapValue = null
+        }
+    }
+
     val mcqColors = listOf(
         ZooColors.PondTeal to Color(0xFF0F766E),
         ZooColors.AdditionGreen to ZooColors.AdditionGreenShadow,
@@ -349,9 +377,9 @@ fun FrogPondHopScreen(
             val stars = if (attempts <= totalPads + 1) 3 else if (attempts <= totalPads + 3) 2 else 1
             MiniGameFinishView(
                 animal = AnimalSpecies.FROG,
-                title = "Across the Pond!",
+                title = AppStrings.frogDoneTitle(lang),
                 score = score,
-                subtitle = "Hopped all $totalPads lily pads!",
+                subtitle = AppStrings.frogDoneSubtitle(lang, totalPads),
                 stars = stars,
                 acorns = 18 + (stars * 4),
                 onPlayAgain = { roundKey++ },
@@ -372,17 +400,16 @@ fun FrogPondHopScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = AppStrings.backContentDesc(lang))
                     }
                     Text(
-                        text = "Frog Pond Hop (${padIndex + 1}/$totalPads)",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = "${AppStrings.frogGameTitle(lang)} (${padIndex + 1}/$totalPads)",
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Spacer(Modifier.width(48.dp))
                 }
 
-                // Pond Stepping Stones
                 Card(
                     shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFE0F2FE)),
@@ -446,15 +473,18 @@ fun FrogPondHopScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Solve to leap to the next lily pad!",
+                                    text = AppStrings.frogGamePrompt(lang),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = ZooColors.PondTeal
+                                    color = ZooColors.PondTeal,
+                                    textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(8.dp))
+                                val qFont = if (currentQ.promptText.length >= 13) 32.sp else 40.sp
                                 Text(
                                     text = currentQ.promptText,
-                                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = MaterialTheme.typography.displayLarge.copy(fontSize = qFont, lineHeight = qFont * 1.15f),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -531,7 +561,8 @@ private data class MatchCardItem(
     val uid: Int,
     val pairId: Int,
     val label: String,
-    val isEquation: Boolean
+    val isEquation: Boolean,
+    val operation: MathOperation
 )
 
 @Composable
@@ -542,6 +573,7 @@ fun AnimalPairMatchScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+    val lang = LocalAppLanguage.current
 
     var roundKey by remember { mutableIntStateOf(0) }
     val deck = remember(classGrade, roundKey) {
@@ -557,8 +589,8 @@ fun AnimalPairMatchScreen(
         val cards = mutableListOf<MatchCardItem>()
         filledQs.forEachIndexed { idx, q ->
             val eqLabel = "${q.leftOperand} ${q.operation.symbol} ${q.rightOperand}"
-            cards.add(MatchCardItem(uid = idx * 2, pairId = idx, label = eqLabel, isEquation = true))
-            cards.add(MatchCardItem(uid = idx * 2 + 1, pairId = idx, label = "${q.correctAnswer}", isEquation = false))
+            cards.add(MatchCardItem(uid = idx * 2, pairId = idx, label = eqLabel, isEquation = true, operation = q.operation))
+            cards.add(MatchCardItem(uid = idx * 2 + 1, pairId = idx, label = "${q.correctAnswer}", isEquation = false, operation = q.operation))
         }
         cards.shuffled()
     }
@@ -589,6 +621,9 @@ fun AnimalPairMatchScreen(
                     soundPlayer.playLevelWin()
                     val stars = if (moves <= 9) 3 else if (moves <= 13) 2 else 1
                     val score = (120 - (moves * 4)).coerceAtLeast(45)
+                    val opCounts = deck.filter { it.isEquation }
+                        .groupingBy { it.operation }
+                        .eachCount()
                     onComplete(
                         "pair_match",
                         MathOperation.MIXED,
@@ -598,8 +633,8 @@ fun AnimalPairMatchScreen(
                         stars,
                         16 + (stars * 4),
                         6,
-                        mapOf(MathOperation.ADDITION to 3, MathOperation.MULTIPLICATION to 3),
-                        mapOf(MathOperation.ADDITION to 3, MathOperation.MULTIPLICATION to 3)
+                        opCounts,
+                        opCounts
                     )
                 }
             } else {
@@ -622,9 +657,9 @@ fun AnimalPairMatchScreen(
             val score = (120 - (moves * 4)).coerceAtLeast(45)
             MiniGameFinishView(
                 animal = AnimalSpecies.OWL,
-                title = "All Pairs Matched!",
+                title = AppStrings.pairDoneTitle(lang),
                 score = score,
-                subtitle = "Matched 6 pairs in $moves tries!",
+                subtitle = AppStrings.pairDoneSubtitle(lang, moves),
                 stars = stars,
                 acorns = 16 + (stars * 4),
                 onPlayAgain = { roundKey++ },
@@ -645,10 +680,10 @@ fun AnimalPairMatchScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = AppStrings.backContentDesc(lang))
                     }
                     Text(
-                        text = "Animal Pair Match",
+                        text = AppStrings.pairGameTitle(lang),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Surface(
@@ -665,14 +700,13 @@ fun AnimalPairMatchScreen(
                 }
 
                 Text(
-                    text = "Tap two cards to match an equation with its answer!",
+                    text = AppStrings.pairGameTip(lang),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // 4 rows x 3 cols grid
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -721,7 +755,7 @@ fun AnimalPairMatchScreen(
                                             Text(
                                                 text = card.label,
                                                 style = if (card.isEquation) {
-                                                    MaterialTheme.typography.titleLarge
+                                                    MaterialTheme.typography.titleMedium
                                                 } else {
                                                     MaterialTheme.typography.headlineMedium
                                                 },
@@ -758,6 +792,7 @@ private fun MiniGameFinishView(
     onPlayAgain: () -> Unit,
     onBack: () -> Unit
 ) {
+    val lang = LocalAppLanguage.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -781,9 +816,9 @@ private fun MiniGameFinishView(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("$score Points", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-                Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("+$acorns Golden Acorns Earned!", style = MaterialTheme.typography.titleMedium, color = ZooColors.AcornBrown)
+                Text(AppStrings.pointsLabel(lang, score), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Text(AppStrings.bonusAcornsEarned(lang, acorns), style = MaterialTheme.typography.titleMedium, color = ZooColors.AcornBrown)
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -794,7 +829,7 @@ private fun MiniGameFinishView(
         ) {
             Icon(Icons.Rounded.Refresh, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Play Again", style = MaterialTheme.typography.titleMedium)
+            Text(AppStrings.playAgain(lang), style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
@@ -802,7 +837,7 @@ private fun MiniGameFinishView(
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp).height(52.dp)
         ) {
-            Text("Back to Mini-Games", style = MaterialTheme.typography.titleMedium)
+            Text(AppStrings.backToMiniGames(lang), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

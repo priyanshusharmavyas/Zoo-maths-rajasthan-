@@ -38,6 +38,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,6 +56,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.audio.SoundEffectPlayer
 import com.example.data.ZooDatabase
 import com.example.data.ZooRepository
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.UiState
 import com.example.model.UserProfileDto
@@ -146,14 +150,17 @@ fun OfflineZooApp() {
     val profile = (profileState as? UiState.Success)?.data ?: UserProfileDto()
     val levelProgress = (levelProgressState as? UiState.Success)?.data ?: emptyMap()
     val recentSessions = (recentSessionsState as? UiState.Success)?.data ?: emptyList()
+    val currentLanguage = AppLanguage.fromCode(profile.languageCode)
 
     val navItems = listOf(
-        NavTabItem(MainTab.ADVENTURE, "Adventure", Icons.Rounded.Explore, Icons.Outlined.Explore),
-        NavTabItem(MainTab.LEARN, "Learn", Icons.Rounded.School, Icons.Outlined.School),
-        NavTabItem(MainTab.MINI_GAMES, "Games", Icons.Rounded.VideogameAsset, Icons.Outlined.VideogameAsset),
-        NavTabItem(MainTab.REWARDS, "Zoo", Icons.Rounded.Pets, Icons.Outlined.Pets),
-        NavTabItem(MainTab.PROGRESS, "Progress", Icons.Rounded.BarChart, Icons.Outlined.BarChart)
+        NavTabItem(MainTab.ADVENTURE, AppStrings.navHome(currentLanguage), Icons.Rounded.Explore, Icons.Outlined.Explore),
+        NavTabItem(MainTab.LEARN, AppStrings.navLearn(currentLanguage), Icons.Rounded.School, Icons.Outlined.School),
+        NavTabItem(MainTab.MINI_GAMES, AppStrings.navGames(currentLanguage), Icons.Rounded.VideogameAsset, Icons.Outlined.VideogameAsset),
+        NavTabItem(MainTab.REWARDS, AppStrings.navZoo(currentLanguage), Icons.Rounded.Pets, Icons.Outlined.Pets),
+        NavTabItem(MainTab.PROGRESS, AppStrings.navProgress(currentLanguage), Icons.Rounded.BarChart, Icons.Outlined.BarChart)
     )
+
+    CompositionLocalProvider(LocalAppLanguage provides currentLanguage) {
 
     if (activeActivity == ActiveActivity.None && selectedTab != MainTab.ADVENTURE) {
         BackHandler {
@@ -335,6 +342,7 @@ fun OfflineZooApp() {
                                     onSelectClass = { zooViewModel.selectClassGrade(it) },
                                     onStartLevel = { zooViewModel.startQuest(it) },
                                     onToggleSound = { zooViewModel.toggleSound() },
+                                    onToggleLanguage = { zooViewModel.toggleLanguage() },
                                     onOpenLearn = { zooViewModel.selectTab(MainTab.LEARN) }
                                 )
 
@@ -361,6 +369,7 @@ fun OfflineZooApp() {
                                     levelProgress = levelProgress,
                                     recentSessions = recentSessions,
                                     onRenameExplorer = { zooViewModel.updateExplorerName(it) },
+                                    onSelectLanguage = { zooViewModel.setLanguage(it) },
                                     onResetProgress = { zooViewModel.resetProgress() }
                                 )
                             }
@@ -376,4 +385,5 @@ fun OfflineZooApp() {
         onClaim = { zooViewModel.claimTreasureChest() },
         onDismiss = { zooViewModel.dismissTreasureChest() }
     )
+    }
 }

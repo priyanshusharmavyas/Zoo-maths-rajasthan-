@@ -70,7 +70,8 @@ data class MathQuestion(
     val isMissingOperandPuzzle: Boolean,
     val visualAnimal: AnimalSpecies,
     val storyHint: String,
-    val visualGroups: List<Int>
+    val visualGroups: List<Int>,
+    val resultValue: Int = correctAnswer
 )
 
 data class BadgeDefinition(
@@ -103,7 +104,8 @@ data class UserProfileDto(
     val unlockedBadges: List<String> = emptyList(),
     val miniGameBestScore: Long = 0L,
     val chestsOpened: Long = 0L,
-    val soundEnabled: Boolean = true
+    val soundEnabled: Boolean = true,
+    val languageCode: String = "en"
 )
 
 data class LevelProgressDto(

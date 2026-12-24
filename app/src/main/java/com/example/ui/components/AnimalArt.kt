@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -337,6 +339,7 @@ fun ChunkyMcqButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
 
     val effectiveBg = when {
         isCorrectHighlight -> ZooColors.AdditionGreen
@@ -390,14 +393,22 @@ fun ChunkyMcqButton(
                     interactionSource = interactionSource,
                     indication = null,
                     enabled = enabled,
-                    onClick = onClick
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    }
                 )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
+            val fontSize = when {
+                text.length >= 5 -> 24.sp
+                text.length >= 4 -> 27.sp
+                else -> 32.sp
+            }
             Text(
                 text = text,
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = fontSize),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1

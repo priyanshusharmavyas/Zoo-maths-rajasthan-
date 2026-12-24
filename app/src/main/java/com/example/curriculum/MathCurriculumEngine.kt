@@ -221,7 +221,8 @@ object MathCurriculumEngine {
             isMissingOperandPuzzle = missingOperandPuzzle,
             visualAnimal = animal,
             storyHint = hint,
-            visualGroups = visualGroups
+            visualGroups = visualGroups,
+            resultValue = result
         )
     }
 

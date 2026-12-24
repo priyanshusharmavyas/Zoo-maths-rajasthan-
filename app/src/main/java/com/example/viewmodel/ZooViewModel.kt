@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.SoundEffectPlayer
 import com.example.data.ZooRepository
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
 import com.example.model.AnimalSpecies
 import com.example.model.LevelNode
 import com.example.model.LevelProgressDto
@@ -137,19 +139,26 @@ class ZooViewModel(
         }
     }
 
+    private fun currentLanguage(): AppLanguage {
+        val code = (profileState.value as? UiState.Success)?.data?.languageCode ?: "en"
+        return AppLanguage.fromCode(code)
+    }
+
     fun updateExplorerName(newName: String) {
         soundPlayer.playTap()
+        val lang = currentLanguage()
         viewModelScope.launch {
             repository.updateDisplayName(newName)
-            _statusMessage.value = "Explorer name updated!"
+            _statusMessage.value = AppStrings.msgNameUpdated(lang)
         }
     }
 
     fun resetProgress() {
         soundPlayer.playTap()
+        val lang = currentLanguage()
         viewModelScope.launch {
             repository.resetAllProgress()
-            _statusMessage.value = "Progress reset. Ready for a fresh adventure!"
+            _statusMessage.value = AppStrings.msgProgressReset(lang)
         }
     }
 
@@ -163,22 +172,35 @@ class ZooViewModel(
         }
     }
 
+    fun setLanguage(language: AppLanguage) {
+        soundPlayer.playTap()
+        viewModelScope.launch {
+            repository.setLanguage(language.code)
+        }
+    }
+
+    fun toggleLanguage() {
+        val next = if (currentLanguage() == AppLanguage.HINDI) AppLanguage.ENGLISH else AppLanguage.HINDI
+        setLanguage(next)
+    }
+
     fun adoptOrSelectAnimal(animal: AnimalSpecies) {
         val profile = (profileState.value as? UiState.Success)?.data ?: return
+        val lang = AppLanguage.fromCode(profile.languageCode)
         viewModelScope.launch {
             if (animal.id in profile.unlockedAnimals) {
                 soundPlayer.playHop()
                 repository.selectActiveAnimal(animal.id)
-                _statusMessage.value = "${animal.displayName} is now your study buddy!"
+                _statusMessage.value = AppStrings.msgBuddySelected(lang, animal)
             } else if (profile.acorns >= animal.unlockCost) {
                 soundPlayer.playTreasure()
                 if (repository.unlockAnimal(animal)) {
-                    _statusMessage.value = "Hooray! You adopted ${animal.displayName}!"
+                    _statusMessage.value = AppStrings.msgAnimalAdopted(lang, animal)
                 }
             } else {
                 soundPlayer.playWrong()
                 val needed = animal.unlockCost - profile.acorns
-                _statusMessage.value = "Earn $needed more acorns to adopt ${animal.displayName}!"
+                _statusMessage.value = AppStrings.msgNeedMoreAcorns(lang, needed, animal)
             }
         }
     }
@@ -212,12 +234,17 @@ class ZooViewModel(
                 opTotalCounts = opTotalCounts
             )
             val totalSolvedAfter = profile.questionsSolved + totalCount
+            val lang = AppLanguage.fromCode(profile.languageCode)
             if (starsEarned >= 2 && (totalSolvedAfter % 12L < totalCount || maxStreakInRun >= 5)) {
                 val bonus = listOf(15, 20, 25, 35).random()
                 _treasureReward.value = TreasureRewardState(
                     visible = true,
                     bonusAcorns = bonus,
-                    reasonTitle = if (maxStreakInRun >= 5) "Amazing Streak Chest!" else "Surprise Jungle Chest!"
+                    reasonTitle = if (maxStreakInRun >= 5) {
+                        AppStrings.chestStreakTitle(lang)
+                    } else {
+                        AppStrings.chestDefaultTitle(lang)
+                    }
                 )
             }
         }
@@ -237,6 +264,7 @@ class ZooViewModel(
         opTotalCounts: Map<MathOperation, Int>
     ) {
         val profile = (profileState.value as? UiState.Success)?.data ?: return
+        val lang = AppLanguage.fromCode(profile.languageCode)
         viewModelScope.launch {
             repository.recordMiniGameCompletion(
                 mode = mode,
@@ -255,7 +283,7 @@ class ZooViewModel(
                 _treasureReward.value = TreasureRewardState(
                     visible = true,
                     bonusAcorns = 25,
-                    reasonTitle = "Mini-Game Record Chest!"
+                    reasonTitle = AppStrings.chestRecordTitle(lang)
                 )
             }
         }
@@ -263,12 +291,13 @@ class ZooViewModel(
 
     fun claimTreasureChest() {
         val reward = _treasureReward.value
+        val lang = currentLanguage()
         _treasureReward.value = TreasureRewardState(visible = false)
         if (reward.visible) {
             soundPlayer.playTreasure()
             viewModelScope.launch {
                 repository.claimMysteryChest(reward.bonusAcorns)
-                _statusMessage.value = "+${reward.bonusAcorns} Bonus Acorns from the Jungle Chest!"
+                _statusMessage.value = AppStrings.msgBonusAcornsClaimed(lang, reward.bonusAcorns)
             }
         }
     }

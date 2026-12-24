@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -58,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.SoundEffectPlayer
 import com.example.curriculum.MathCurriculumEngine
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.LevelNode
 import com.example.model.MathOperation
@@ -87,6 +91,7 @@ fun QuizPlayScreen(
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
+    val lang = LocalAppLanguage.current
 
     var roundKey by remember { mutableIntStateOf(0) }
     val questions = remember(level.levelId, roundKey) {
@@ -116,7 +121,8 @@ fun QuizPlayScreen(
 
     LaunchedEffect(isAnswerLocked, currentIndex, roundKey) {
         if (isAnswerLocked && currentQuestion != null) {
-            delay(900L)
+            val wasCorrect = selectedOption == currentQuestion.correctAnswer
+            delay(if (wasCorrect) 850L else 1250L)
             if (currentIndex + 1 < questions.size) {
                 currentIndex++
                 selectedOption = null
@@ -180,10 +186,10 @@ fun QuizPlayScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                AnimalAvatar(species = level.animal, size = 110.dp, isCelebrating = true)
+                AnimalAvatar(species = level.animal, size = 112.dp, isCelebrating = true)
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = if (stars >= 2) "Roar-some Job!" else "Nice Try, Explorer!",
+                    text = AppStrings.quizFinishTitle(lang, stars >= 2),
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
@@ -202,10 +208,10 @@ fun QuizPlayScreen(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        SummaryStatRow("Questions Right", "$correctCount / ${questions.size}")
-                        SummaryStatRow("Score Earned", "$score pts")
-                        SummaryStatRow("Best Streak", "$maxStreak in a row")
-                        SummaryStatRow("Acorns Earned", "+$acorns Acorns")
+                        SummaryStatRow(AppStrings.questionsRight(lang), "$correctCount / ${questions.size}")
+                        SummaryStatRow(AppStrings.scoreEarned(lang), AppStrings.ptsShort(lang, score))
+                        SummaryStatRow(AppStrings.bestStreak(lang), AppStrings.inARow(lang, maxStreak))
+                        SummaryStatRow(AppStrings.acornsEarnedLabel(lang), AppStrings.acornsPlus(lang, acorns))
                     }
                 }
 
@@ -222,7 +228,7 @@ fun QuizPlayScreen(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Play Again", style = MaterialTheme.typography.titleMedium)
+                    Text(AppStrings.playAgain(lang), style = MaterialTheme.typography.titleMedium)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -235,7 +241,7 @@ fun QuizPlayScreen(
                         .height(54.dp)
                         .testTag("back_to_map_button")
                 ) {
-                    Text("Back to Home", style = MaterialTheme.typography.titleMedium)
+                    Text(AppStrings.backToHome(lang), style = MaterialTheme.typography.titleMedium)
                 }
             }
         } else if (currentQuestion != null) {
@@ -255,17 +261,20 @@ fun QuizPlayScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         IconButton(onClick = onBack, modifier = Modifier.testTag("quiz_back_button")) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = AppStrings.backContentDesc(lang)
+                            )
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = "Class ${level.classGrade} • ${level.operation.label}",
+                                text = "${AppStrings.classTitle(lang, level.classGrade)} • ${AppStrings.opLabel(lang, level.operation)}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Question ${currentIndex + 1} of ${questions.size}",
+                                text = AppStrings.questionOf(lang, currentIndex + 1, questions.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -282,7 +291,7 @@ fun QuizPlayScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.LocalFireDepartment,
-                                    contentDescription = "Streak",
+                                    contentDescription = AppStrings.bestStreak(lang),
                                     tint = if (streak >= 2) ZooColors.SubtractionCoral else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -301,7 +310,7 @@ fun QuizPlayScreen(
                         trackColor = level.operation.softBg,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
+                            .height(10.dp)
                             .clip(CircleShape)
                     )
                 }
@@ -310,6 +319,7 @@ fun QuizPlayScreen(
                 Card(
                     shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(2.dp, currentQuestion.operation.color.copy(alpha = 0.25f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,6 +329,7 @@ fun QuizPlayScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .background(currentQuestion.operation.softBg.copy(alpha = 0.22f))
                             .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly
@@ -330,7 +341,7 @@ fun QuizPlayScreen(
                             val celebrateNow = isAnswerLocked && selectedOption == currentQuestion.correctAnswer
                             AnimalAvatar(
                                 species = if (currentIndex % 2 == 0) activeBuddy else currentQuestion.visualAnimal,
-                                size = 68.dp,
+                                size = 66.dp,
                                 isCelebrating = celebrateNow
                             )
                             Surface(
@@ -338,7 +349,11 @@ fun QuizPlayScreen(
                                 color = currentQuestion.operation.softBg
                             ) {
                                 Text(
-                                    text = if (currentQuestion.isMissingOperandPuzzle) "Find the Missing Number!" else "${currentQuestion.operation.label} Question",
+                                    text = if (currentQuestion.isMissingOperandPuzzle) {
+                                        AppStrings.missingNumberBadge(lang)
+                                    } else {
+                                        AppStrings.operationQuestionBadge(lang, currentQuestion.operation)
+                                    },
                                     style = MaterialTheme.typography.labelLarge,
                                     color = currentQuestion.operation.color,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -346,20 +361,32 @@ fun QuizPlayScreen(
                             }
                         }
 
-                        // BIG BOLD QUESTION IN UPPER HALF
+                        // BIG BOLD AUTO-SIZED QUESTION IN UPPER HALF
                         AnimatedContent(targetState = currentQuestion.promptText, label = "qPrompt") { prompt ->
+                            val qFontSize = when {
+                                prompt.length >= 15 -> 32.sp
+                                prompt.length >= 12 -> 38.sp
+                                else -> 48.sp
+                            }
                             Text(
                                 text = prompt,
-                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 46.sp),
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontSize = qFontSize,
+                                    lineHeight = qFontSize * 1.15f
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
+                                maxLines = 2,
                                 modifier = Modifier.testTag("quiz_question_text")
                             )
                         }
 
-                        // Compact visual animals for small addition/multiplication questions
-                        if (!currentQuestion.isMissingOperandPuzzle && currentQuestion.leftOperand <= 6 && currentQuestion.rightOperand <= 6) {
+                        // Helpful Visual Animal Counter for small numbers
+                        if (!currentQuestion.isMissingOperandPuzzle &&
+                            currentQuestion.leftOperand <= 8 &&
+                            currentQuestion.rightOperand <= 6
+                        ) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -380,8 +407,20 @@ fun QuizPlayScreen(
                                             AnimalAvatar(species = activeBuddy, size = 22.dp)
                                         }
                                     }
+
+                                    MathOperation.SUBTRACTION -> {
+                                        repeat(currentQuestion.leftOperand) { idx ->
+                                            val takenAway = idx >= (currentQuestion.leftOperand - currentQuestion.rightOperand)
+                                            AnimalAvatar(
+                                                species = currentQuestion.visualAnimal,
+                                                size = 22.dp,
+                                                modifier = Modifier.alpha(if (takenAway) 0.25f else 1f)
+                                            )
+                                        }
+                                    }
+
                                     else -> {
-                                        repeat(currentQuestion.leftOperand) {
+                                        repeat(currentQuestion.leftOperand.coerceAtMost(6)) {
                                             AnimalAvatar(species = currentQuestion.visualAnimal, size = 22.dp)
                                         }
                                     }
@@ -397,9 +436,14 @@ fun QuizPlayScreen(
                                 color = if (isRight) ZooColors.SoftGreenBg else ZooColors.SoftRedBg
                             ) {
                                 Text(
-                                    text = if (isRight) "Awesome! ${currentQuestion.correctAnswer} is right!" else "Good try! The answer is ${currentQuestion.correctAnswer}",
+                                    text = if (isRight) {
+                                        AppStrings.rightFeedback(lang, currentQuestion.correctAnswer)
+                                    } else {
+                                        AppStrings.wrongFeedback(lang, currentQuestion.correctAnswer)
+                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     color = if (isRight) ZooColors.AdditionGreen else ZooColors.SubtractionCoral,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                 )
                             }
@@ -420,11 +464,18 @@ fun QuizPlayScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (showHint) "Hide Hint" else "Hint")
+                                    Text(if (showHint) AppStrings.hideHint(lang) else AppStrings.hint(lang))
                                 }
                                 AnimatedVisibility(visible = showHint) {
                                     Text(
-                                        text = currentQuestion.storyHint,
+                                        text = AppStrings.questionHint(
+                                            lang = lang,
+                                            op = currentQuestion.operation,
+                                            left = currentQuestion.leftOperand,
+                                            right = currentQuestion.rightOperand,
+                                            result = currentQuestion.resultValue,
+                                            isMissing = currentQuestion.isMissingOperandPuzzle
+                                        ),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,

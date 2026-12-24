@@ -1,9 +1,14 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +33,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,23 +42,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.curriculum.MathCurriculumEngine
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.LevelNode
 import com.example.model.LevelProgressDto
+import com.example.model.MathOperation
 import com.example.model.UserProfileDto
 import com.example.ui.components.AnimalAvatar
 import com.example.ui.components.StarRow
@@ -65,11 +81,12 @@ fun HomeAdventureScreen(
     onSelectClass: (Int) -> Unit,
     onStartLevel: (LevelNode) -> Unit,
     onToggleSound: () -> Unit,
+    onToggleLanguage: () -> Unit,
     onOpenLearn: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     val selectedGrade = profile.selectedClass.toInt().coerceIn(1, 5)
-    val classInfo = MathCurriculumEngine.classGrades.first { it.grade == selectedGrade }
     val operations = MathCurriculumEngine.levelsForClass(selectedGrade)
     val activeBuddy = AnimalSpecies.fromId(profile.activeAnimalId)
 
@@ -78,7 +95,7 @@ fun HomeAdventureScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Simple Top Header
+        // Simple Top Header with one-tap EN / हिं toggle
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -101,37 +118,64 @@ fun HomeAdventureScreen(
                     }
                     Column {
                         Text(
-                            text = "Hi, ${profile.displayName.substringBefore(' ')}!",
+                            text = AppStrings.hiGreeting(lang, profile.displayName),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = activeBuddy.cheerMessage,
+                            text = AppStrings.animalCheer(lang, activeBuddy),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    StatBadge(
-                        icon = Icons.Rounded.Star,
-                        value = profile.totalStars.toString(),
-                        tint = ZooColors.StarYellow,
-                        bg = MaterialTheme.colorScheme.secondaryContainer
-                    )
-                    StatBadge(
-                        icon = Icons.Rounded.Spa,
-                        value = profile.acorns.toString(),
-                        tint = ZooColors.AcornBrown,
-                        bg = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                    // Instant Language Toggle Button (EN <-> हिं)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (lang == AppLanguage.HINDI) {
+                            Color(0xFFFFEDD5)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
+                        border = BorderStroke(
+                            1.5.dp,
+                            if (lang == AppLanguage.HINDI) Color(0xFFF59E0B) else MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onToggleLanguage() }
+                            .semantics { contentDescription = AppStrings.switchLangContentDesc(lang) }
+                            .testTag("language_toggle_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Translate,
+                                contentDescription = null,
+                                tint = if (lang == AppLanguage.HINDI) Color(0xFFD97706) else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (lang == AppLanguage.HINDI) "EN" else "हिं",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (lang == AppLanguage.HINDI) Color(0xFFB45309) else MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
                     IconButton(
                         onClick = onToggleSound,
                         modifier = Modifier.testTag("sound_toggle_button")
@@ -142,7 +186,11 @@ fun HomeAdventureScreen(
                             } else {
                                 Icons.AutoMirrored.Rounded.VolumeOff
                             },
-                            contentDescription = if (profile.soundEnabled) "Mute sound" else "Unmute sound",
+                            contentDescription = if (profile.soundEnabled) {
+                                AppStrings.soundMute(lang)
+                            } else {
+                                AppStrings.soundUnmute(lang)
+                            },
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -150,7 +198,31 @@ fun HomeAdventureScreen(
             }
         }
 
-        // Class 1 to 5 Pills
+        // Compact Stars & Acorns Bar
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatBadge(
+                    icon = Icons.Rounded.Star,
+                    label = "${profile.totalStars} ${AppStrings.statStars(lang)}",
+                    tint = ZooColors.StarYellow,
+                    bg = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                StatBadge(
+                    icon = Icons.Rounded.Spa,
+                    label = "${profile.acorns} ${if (lang == AppLanguage.HINDI) "अखरोट" else "Acorns"}",
+                    tint = ZooColors.AcornBrown,
+                    bg = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Class 1 to 5 Selector Pills
         item {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -177,7 +249,7 @@ fun HomeAdventureScreen(
                         ) {
                             AnimalAvatar(species = gradeItem.guideAnimal, size = 26.dp)
                             Text(
-                                text = gradeItem.title,
+                                text = AppStrings.classTitle(lang, gradeItem.grade),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
                             )
@@ -196,11 +268,11 @@ fun HomeAdventureScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(116.dp)
+                        .height(108.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_hero_safari),
-                        contentDescription = "Jungle animals playing with math blocks",
+                        contentDescription = AppStrings.classMathTitle(lang, selectedGrade),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -210,8 +282,8 @@ fun HomeAdventureScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color.Black.copy(alpha = 0.65f),
-                                        Color.Black.copy(alpha = 0.20f)
+                                        Color.Black.copy(alpha = 0.70f),
+                                        Color.Black.copy(alpha = 0.18f)
                                     )
                                 )
                             )
@@ -222,21 +294,21 @@ fun HomeAdventureScreen(
                             .padding(16.dp)
                     ) {
                         Text(
-                            text = "${classInfo.title} Math",
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = AppStrings.classMathTitle(lang, selectedGrade),
+                            style = MaterialTheme.typography.headlineMedium,
                             color = Color.White
                         )
                         Text(
-                            text = "Tap any topic below to start answering!",
+                            text = AppStrings.tapTopicSubtitle(lang),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.92f)
+                            color = Color.White.copy(alpha = 0.94f)
                         )
                     }
                 }
             }
         }
 
-        // 4 Simple Operation Cards in 2x2 Grid (No Levels!)
+        // 4 Simple Operation Cards in 2x2 Grid with friendly animal buddies (No Levels!)
         item {
             val addOp = operations[0]
             val subOp = operations[1]
@@ -250,12 +322,14 @@ fun HomeAdventureScreen(
                 ) {
                     SimpleOperationCard(
                         node = addOp,
+                        mascot = AnimalSpecies.BUNNY,
                         stars = (levelProgress[addOp.levelId]?.stars ?: 0L).toInt(),
                         onClick = { onStartLevel(addOp) },
                         modifier = Modifier.weight(1f)
                     )
                     SimpleOperationCard(
                         node = subOp,
+                        mascot = AnimalSpecies.MONKEY,
                         stars = (levelProgress[subOp.levelId]?.stars ?: 0L).toInt(),
                         onClick = { onStartLevel(subOp) },
                         modifier = Modifier.weight(1f)
@@ -268,12 +342,14 @@ fun HomeAdventureScreen(
                 ) {
                     SimpleOperationCard(
                         node = mulOp,
+                        mascot = AnimalSpecies.OWL,
                         stars = (levelProgress[mulOp.levelId]?.stars ?: 0L).toInt(),
                         onClick = { onStartLevel(mulOp) },
                         modifier = Modifier.weight(1f)
                     )
                     SimpleOperationCard(
                         node = divOp,
+                        mascot = AnimalSpecies.PANDA,
                         stars = (levelProgress[divOp.levelId]?.stars ?: 0L).toInt(),
                         onClick = { onStartLevel(divOp) },
                         modifier = Modifier.weight(1f)
@@ -282,14 +358,14 @@ fun HomeAdventureScreen(
             }
         }
 
-        // Mixed Quiz & Learn Basics Quick Cards
+        // Mixed Quiz Card
         item {
             val mixedOp = operations[4]
             val mixedStars = (levelProgress[mixedOp.levelId]?.stars ?: 0L).toInt()
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = mixedOp.operation.softBg),
-                border = BorderStroke(1.5.dp, mixedOp.operation.color.copy(alpha = 0.5f)),
+                border = BorderStroke(1.8.dp, mixedOp.operation.color.copy(alpha = 0.55f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
@@ -304,12 +380,12 @@ fun HomeAdventureScreen(
                     AnimalAvatar(species = mixedOp.animal, size = 54.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Mixed Animal Challenge",
+                            text = AppStrings.mixedChallengeTitle(lang),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "All + − × ÷ questions together!",
+                            text = AppStrings.opSubtitle(lang, MathOperation.MIXED, selectedGrade),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -319,16 +395,21 @@ fun HomeAdventureScreen(
                     Surface(
                         shape = CircleShape,
                         color = mixedOp.operation.color,
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Start Mixed Quiz", tint = Color.White)
+                            Icon(
+                                Icons.Rounded.PlayArrow,
+                                contentDescription = AppStrings.mixedChallengeTitle(lang),
+                                tint = Color.White
+                            )
                         }
                     }
                 }
             }
         }
 
+        // Learn + Tables Shortcut
         item {
             Surface(
                 shape = RoundedCornerShape(20.dp),
@@ -336,12 +417,13 @@ fun HomeAdventureScreen(
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(54.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .clickable { onOpenLearn() }
                     .testTag("learn_basics_shortcut")
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
@@ -352,9 +434,11 @@ fun HomeAdventureScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Learn How + − × ÷ Work With Animals",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        text = AppStrings.learnWithAnimalsBtn(lang),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -365,50 +449,75 @@ fun HomeAdventureScreen(
 @Composable
 private fun SimpleOperationCard(
     node: LevelNode,
+    mascot: AnimalSpecies,
     stars: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "opCardScale"
+    )
+
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(2.dp, node.operation.color.copy(alpha = 0.45f)),
+        border = BorderStroke(2.dp, node.operation.color.copy(alpha = 0.50f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(24.dp))
-            .clickable { onClick() }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(color = node.operation.color),
+                onClick = onClick
+            )
             .testTag("op_card_${node.operation.name.lowercase()}")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .background(node.operation.softBg.copy(alpha = 0.30f))
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(node.operation.color),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = node.operation.symbol,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(node.operation.color),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = node.operation.symbol,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+                AnimalAvatar(species = mascot, size = 38.dp)
             }
             Text(
-                text = node.operation.label,
+                text = AppStrings.opLabel(lang, node.operation),
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1
             )
             Text(
-                text = node.subtitle,
+                text = AppStrings.opSubtitle(lang, node.operation, node.classGrade),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -420,18 +529,20 @@ private fun SimpleOperationCard(
 @Composable
 private fun StatBadge(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    value: String,
+    label: String,
     tint: Color,
-    bg: Color
+    bg: Color,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = bg
+        color = bg,
+        modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
@@ -439,10 +550,12 @@ private fun StatBadge(
                 tint = tint,
                 modifier = Modifier.size(18.dp)
             )
+            Spacer(Modifier.width(6.dp))
             Text(
-                text = value,
+                text = label,
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
             )
         }
     }

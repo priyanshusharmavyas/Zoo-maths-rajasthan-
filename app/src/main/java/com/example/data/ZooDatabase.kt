@@ -36,7 +36,8 @@ data class UserProfileEntity(
     val unlockedBadgesCsv: String = "",
     val miniGameBestScore: Int = 0,
     val chestsOpened: Int = 0,
-    val soundEnabled: Boolean = true
+    val soundEnabled: Boolean = true,
+    val languageCode: String = "en"
 )
 
 @Entity(tableName = "level_progress")
@@ -100,7 +101,7 @@ interface ZooDao {
         LevelProgressEntity::class,
         PracticeSessionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ZooDatabase : RoomDatabase() {
@@ -110,13 +111,22 @@ abstract class ZooDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: ZooDatabase? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profile ADD COLUMN languageCode TEXT NOT NULL DEFAULT 'en'")
+            }
+        }
+
         fun getInstance(context: Context): ZooDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     ZooDatabase::class.java,
                     "zoomath_offline.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.R
 import com.example.curriculum.MathCurriculumEngine
+import com.example.i18n.AppLanguage
+import com.example.i18n.AppStrings
+import com.example.i18n.LocalAppLanguage
 import com.example.model.AnimalSpecies
 import com.example.model.LevelProgressDto
 import com.example.model.MathOperation
@@ -85,6 +89,8 @@ fun RewardsZooScreen(
     onAdoptOrSelectAnimal: (AnimalSpecies) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -103,12 +109,12 @@ fun RewardsZooScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Animal Sanctuary",
+                            text = AppStrings.sanctuaryTitle(lang),
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = "Adopt friends with Golden Acorns & pick your study buddy!",
+                            text = AppStrings.sanctuarySubtitle(lang),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
                         )
@@ -136,7 +142,7 @@ fun RewardsZooScreen(
 
         item {
             Text(
-                text = "Zoo Companions (${profile.unlockedAnimals.size}/${AnimalSpecies.entries.size})",
+                text = AppStrings.zooCompanionsTitle(lang, profile.unlockedAnimals.size, AnimalSpecies.entries.size),
                 style = MaterialTheme.typography.titleLarge
             )
         }
@@ -177,7 +183,7 @@ fun RewardsZooScreen(
         item {
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Milestone Badges (${profile.unlockedBadges.size}/${MathCurriculumEngine.badges.size})",
+                text = AppStrings.milestoneBadgesTitle(lang, profile.unlockedBadges.size, MathCurriculumEngine.badges.size),
                 style = MaterialTheme.typography.titleLarge
             )
         }
@@ -217,8 +223,15 @@ fun RewardsZooScreen(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(badge.title, style = MaterialTheme.typography.titleMedium)
-                                Text(badge.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    AppStrings.badgeTitle(lang, badge.id, badge.title),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    AppStrings.badgeDesc(lang, badge.id, badge.description),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             if (earned) {
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = "Unlocked", tint = ZooColors.AdditionGreen)
@@ -240,6 +253,7 @@ private fun AnimalCompanionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -251,7 +265,9 @@ private fun AnimalCompanionCard(
             .testTag("animal_card_${animal.id}")
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -265,32 +281,55 @@ private fun AnimalCompanionCard(
             ) {
                 AnimalAvatar(species = animal, size = 60.dp, isCelebrating = isActive)
             }
-            Text(animal.displayName, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 1)
-            Text(animal.speciesLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                AppStrings.animalName(lang, animal),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+            Text(
+                AppStrings.animalSpeciesLabel(lang, animal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = when {
                     isActive -> MaterialTheme.colorScheme.primary
                     isUnlocked -> MaterialTheme.colorScheme.primaryContainer
-                    acorns >= animal.unlockCost -> ZooColors.HoneyContainer
+                    acorns >= animal.unlockCost -> HoneyBadgeBg
                     else -> MaterialTheme.colorScheme.surfaceVariant
                 }
             ) {
-                Text(
-                    text = when {
-                        isActive -> "Active Buddy"
-                        isUnlocked -> "Select Buddy"
-                        else -> "Adopt • ${animal.unlockCost} ★"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = when {
-                        isActive -> Color.White
-                        isUnlocked -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (!isUnlocked) {
+                        Icon(
+                            imageVector = Icons.Rounded.Spa,
+                            contentDescription = null,
+                            tint = ZooColors.AcornBrown,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = when {
+                            isActive -> AppStrings.activeBuddy(lang)
+                            isUnlocked -> AppStrings.selectBuddy(lang)
+                            else -> AppStrings.adoptCost(lang, animal.unlockCost)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = when {
+                            isActive -> Color.White
+                            isUnlocked -> MaterialTheme.colorScheme.onPrimaryContainer
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+                    )
+                }
             }
         }
     }
@@ -302,9 +341,11 @@ fun ProgressDashboardScreen(
     levelProgress: Map<String, LevelProgressDto>,
     recentSessions: List<PracticeSessionDto>,
     onRenameExplorer: (String) -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val lang = LocalAppLanguage.current
     var showRenameDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var nameInput by remember(profile.displayName) { mutableStateOf(profile.displayName) }
@@ -326,12 +367,12 @@ fun ProgressDashboardScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Progress Tracker",
+                        text = AppStrings.progressTitle(lang),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Offline progress for ${profile.displayName}",
+                        text = AppStrings.progressSubtitle(lang, profile.displayName),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -346,7 +387,68 @@ fun ProgressDashboardScreen(
                 ) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Name")
+                    Text(AppStrings.editNameBtn(lang))
+                }
+            }
+        }
+
+        // Clean Language Switcher Card for Hindi & English medium students
+        item {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(AppStrings.languageTitle(lang), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                AppStrings.languageSubtitle(lang),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AppLanguage.entries.forEach { option ->
+                            val selected = lang == option
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable { onSelectLanguage(option) }
+                                    .testTag("select_lang_${option.code}")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = option.nativeLabel,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -356,10 +458,10 @@ fun ProgressDashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MetricTile("Stars", "${profile.totalStars}", ZooColors.StarYellow, Modifier.weight(1f))
-                MetricTile("Accuracy", "$accuracy%", ZooColors.AdditionGreen, Modifier.weight(1f))
-                MetricTile("Solved", "${profile.questionsSolved}", ZooColors.SkyBlue, Modifier.weight(1f))
-                MetricTile("Best Streak", "${profile.bestStreak}x", ZooColors.SubtractionCoral, Modifier.weight(1f))
+                MetricTile(AppStrings.statStars(lang), "${profile.totalStars}", ZooColors.StarYellow, Modifier.weight(1f))
+                MetricTile(AppStrings.statAccuracy(lang), "$accuracy%", ZooColors.AdditionGreen, Modifier.weight(1f))
+                MetricTile(AppStrings.statSolved(lang), "${profile.questionsSolved}", ZooColors.SkyBlue, Modifier.weight(1f))
+                MetricTile(AppStrings.statBestStreak(lang), "${profile.bestStreak}x", ZooColors.SubtractionCoral, Modifier.weight(1f))
             }
         }
 
@@ -373,7 +475,7 @@ fun ProgressDashboardScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("Operation Mastery", style = MaterialTheme.typography.titleLarge)
+                    Text(AppStrings.operationMasteryTitle(lang), style = MaterialTheme.typography.titleLarge)
                     OperationMasteryBar(MathOperation.ADDITION, profile.additionCorrect.toInt(), profile.additionTotal.toInt())
                     OperationMasteryBar(MathOperation.SUBTRACTION, profile.subtractionCorrect.toInt(), profile.subtractionTotal.toInt())
                     OperationMasteryBar(MathOperation.MULTIPLICATION, profile.multiplicationCorrect.toInt(), profile.multiplicationTotal.toInt())
@@ -392,7 +494,7 @@ fun ProgressDashboardScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Class 1 to 5 Stars", style = MaterialTheme.typography.titleLarge)
+                    Text(AppStrings.classStarsTitle(lang), style = MaterialTheme.typography.titleLarge)
                     MathCurriculumEngine.classGrades.forEach { info ->
                         val classLevels = MathCurriculumEngine.levelsForClass(info.grade)
                         val earned = classLevels.sumOf { (levelProgress[it.levelId]?.stars ?: 0L).toInt() }
@@ -407,7 +509,7 @@ fun ProgressDashboardScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(info.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(AppStrings.classTitle(lang, info.grade), style = MaterialTheme.typography.titleSmall)
                                     Text("$earned / 15 ★", style = MaterialTheme.typography.labelMedium, color = info.accentColor)
                                 }
                                 Spacer(Modifier.height(4.dp))
@@ -425,7 +527,7 @@ fun ProgressDashboardScreen(
         }
 
         item {
-            Text("Recent Adventures", style = MaterialTheme.typography.titleLarge)
+            Text(AppStrings.recentAdventuresTitle(lang), style = MaterialTheme.typography.titleLarge)
         }
 
         if (recentSessions.isEmpty()) {
@@ -436,7 +538,7 @@ fun ProgressDashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Complete a math quiz or mini-game to see your activity log here!",
+                        text = AppStrings.recentEmptyText(lang),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -457,15 +559,17 @@ fun ProgressDashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            val modeLabel = when (session.mode) {
-                                "hippo_blitz" -> "Snack Blitz"
-                                "frog_hop" -> "Frog Pond Hop"
-                                "pair_match" -> "Pair Match"
-                                else -> "Class ${session.classGrade} Quiz"
-                            }
-                            Text(modeLabel, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "${session.correctCount}/${session.totalCount} correct • ${session.score} pts",
+                                AppStrings.sessionModeLabel(lang, session.mode, session.classGrade.toInt()),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = AppStrings.sessionDetail(
+                                    lang,
+                                    session.correctCount.toInt(),
+                                    session.totalCount.toInt(),
+                                    session.score.toInt()
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -490,7 +594,7 @@ fun ProgressDashboardScreen(
             ) {
                 Icon(Icons.Rounded.RestartAlt, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Reset Progress", style = MaterialTheme.typography.labelLarge)
+                Text(AppStrings.resetProgressBtn(lang), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -498,12 +602,12 @@ fun ProgressDashboardScreen(
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
-            title = { Text("Explorer Name") },
+            title = { Text(AppStrings.explorerNameDialogTitle(lang)) },
             text = {
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { if (it.length <= 30) nameInput = it },
-                    label = { Text("Child's Name") },
+                    label = { Text(AppStrings.childNameLabel(lang)) },
                     singleLine = true
                 )
             },
@@ -514,12 +618,12 @@ fun ProgressDashboardScreen(
                         showRenameDialog = false
                     }
                 ) {
-                    Text("Save")
+                    Text(AppStrings.saveBtn(lang))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = false }) {
-                    Text("Cancel")
+                    Text(AppStrings.cancelBtn(lang))
                 }
             }
         )
@@ -528,8 +632,8 @@ fun ProgressDashboardScreen(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset All Progress?") },
-            text = { Text("This clears earned stars, acorns, badges, and saved quiz scores on this device.") },
+            title = { Text(AppStrings.resetDialogTitle(lang)) },
+            text = { Text(AppStrings.resetDialogBody(lang)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -538,12 +642,12 @@ fun ProgressDashboardScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ZooColors.SubtractionCoral)
                 ) {
-                    Text("Reset")
+                    Text(AppStrings.resetConfirmBtn(lang))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("Keep Progress")
+                    Text(AppStrings.keepProgressBtn(lang))
                 }
             }
         )
@@ -559,23 +663,30 @@ private fun MetricTile(label: String, value: String, color: Color, modifier: Mod
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(value, style = MaterialTheme.typography.titleLarge, color = color, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
 
 @Composable
 private fun OperationMasteryBar(op: MathOperation, correct: Int, total: Int) {
+    val lang = LocalAppLanguage.current
     val pct = if (total > 0) (correct.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("${op.symbol}  ${op.label}", style = MaterialTheme.typography.titleSmall, color = op.color)
+            Text("${op.symbol}  ${AppStrings.opLabel(lang, op)}", style = MaterialTheme.typography.titleSmall, color = op.color)
             Text(
-                text = if (total > 0) "$correct/$total (${(pct * 100).toInt()}%)" else "Not practiced yet",
+                text = if (total > 0) "$correct/$total (${(pct * 100).toInt()}%)" else AppStrings.notPracticedYet(lang),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -596,6 +707,7 @@ fun TreasureChestDialog(
     onDismiss: () -> Unit
 ) {
     if (!state.visible) return
+    val lang = LocalAppLanguage.current
 
     val wiggle by rememberInfiniteTransition(label = "chest").animateFloat(
         initialValue = -4f,
@@ -628,19 +740,19 @@ fun TreasureChestDialog(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_treasure_chest),
-                        contentDescription = "Jungle treasure chest overflowing with stars and acorns",
+                        contentDescription = AppStrings.chestDefaultTitle(lang),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
                 }
                 Text(
-                    text = "+${state.bonusAcorns} Bonus Golden Acorns!",
+                    text = AppStrings.chestBonusAcorns(lang, state.bonusAcorns),
                     style = MaterialTheme.typography.titleLarge,
                     color = ZooColors.AcornBrown,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Great effort and focus unlocked a surprise jungle reward!",
+                    text = AppStrings.chestBody(lang),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -654,12 +766,11 @@ fun TreasureChestDialog(
                         .height(50.dp)
                         .testTag("claim_treasure_button")
                 ) {
-                    Text("Collect Acorns!", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                    Text(AppStrings.collectAcorns(lang), style = MaterialTheme.typography.titleMedium, color = Color.White)
                 }
             }
         }
     }
 }
 
-private val ZooColors.HoneyContainer: Color
-    get() = Color(0xFFFEF0C7)
+private val HoneyBadgeBg = Color(0xFFFEF0C7)

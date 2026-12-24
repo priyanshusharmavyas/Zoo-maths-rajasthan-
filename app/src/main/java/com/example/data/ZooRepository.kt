@@ -68,6 +68,12 @@ class ZooRepository(private val dao: ZooDao) {
         dao.upsertProfile(current.copy(soundEnabled = enabled))
     }
 
+    suspend fun setLanguage(languageCode: String) {
+        val current = dao.getProfileOnce() ?: UserProfileEntity()
+        val safeCode = if (languageCode.equals("hi", ignoreCase = true)) "hi" else "en"
+        dao.upsertProfile(current.copy(languageCode = safeCode))
+    }
+
     suspend fun selectActiveAnimal(animalId: String) {
         val current = dao.getProfileOnce() ?: UserProfileEntity()
         dao.upsertProfile(current.copy(activeAnimalId = animalId))
@@ -201,7 +207,13 @@ class ZooRepository(private val dao: ZooDao) {
         val current = dao.getProfileOnce() ?: UserProfileEntity()
         dao.clearLevelProgress()
         dao.clearSessions()
-        dao.upsertProfile(UserProfileEntity(displayName = current.displayName, soundEnabled = current.soundEnabled))
+        dao.upsertProfile(
+            UserProfileEntity(
+                displayName = current.displayName,
+                soundEnabled = current.soundEnabled,
+                languageCode = current.languageCode
+            )
+        )
     }
 
     private suspend fun updateProfileAndInsertSession(
@@ -331,6 +343,7 @@ class ZooRepository(private val dao: ZooDao) {
         unlockedBadges = unlockedBadgesCsv.split(",").filter { it.isNotBlank() },
         miniGameBestScore = miniGameBestScore.toLong(),
         chestsOpened = chestsOpened.toLong(),
-        soundEnabled = soundEnabled
+        soundEnabled = soundEnabled,
+        languageCode = languageCode
     )
 }
